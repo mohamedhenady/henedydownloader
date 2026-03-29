@@ -48,8 +48,8 @@ class MainWindow(ctk.CTk):
         self._apply_theme()
 
         self.title("Universal Video Downloader")
-        self.geometry("860x750")
-        self.minsize(700, 600)
+        self.geometry("860x850")
+        self.minsize(700, 700)
 
         self._downloader = Downloader()
         self._video_info: Optional[dict] = None
@@ -212,8 +212,8 @@ class MainWindow(ctk.CTk):
         )
         self._video_meta_label.pack(padx=8, pady=(0, 10))
 
-        # ── Format / options card
-        opts_card = self._card_in(mid, row=0, col=1, padx=(6, 0))
+        opts_card = ctk.CTkScrollableFrame(mid, corner_radius=14)
+        opts_card.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
         opts_card.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
