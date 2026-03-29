@@ -76,9 +76,30 @@ class MainWindow(ctk.CTk):
 
         self._build_topbar()
         self._build_input_section()
-        self._build_middle()     # Thumbnail + formats
-        self._build_progress()
-        self._build_queue()
+        
+        # Build 2-column main split layout
+        split_frame = ctk.CTkFrame(self, fg_color="transparent")
+        split_frame.grid(row=2, column=0, sticky="nsew", padx=12, pady=(8, 10))
+        split_frame.grid_columnconfigure(0, weight=5) # Left Side
+        split_frame.grid_columnconfigure(1, weight=4) # Right Side
+        split_frame.grid_rowconfigure(0, weight=1)    # Maximize height
+
+        left_side = ctk.CTkFrame(split_frame, fg_color="transparent")
+        left_side.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        left_side.grid_columnconfigure(0, weight=1)
+        left_side.grid_rowconfigure(2, weight=1) # Let Queue expand
+        
+        self._build_thumbnail(left_side)
+        self._build_progress(left_side)
+        self._build_queue(left_side)
+
+        right_side = ctk.CTkFrame(split_frame, fg_color="transparent")
+        right_side.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        right_side.grid_columnconfigure(0, weight=1)
+        right_side.grid_rowconfigure(0, weight=1) # Options expand
+        
+        self._build_options(right_side)
+
         self._build_status_bar()
 
     def _build_topbar(self):
@@ -121,17 +142,17 @@ class MainWindow(ctk.CTk):
             self._theme_switch.select()
 
     def _build_input_section(self):
-        card = self._card(row=1, padx=12, pady=(10, 0))
+        card = self._card(row=1, padx=12, pady=(8, 0))
         card.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
             card, text="Enter Video / Playlist URL",
-            font=ctk.CTkFont(size=13, weight="bold"),
-        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=16, pady=(14, 6))
+            font=ctk.CTkFont(size=12, weight="bold"),
+        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=16, pady=(10, 4))
 
         # URL input row
         url_row = ctk.CTkFrame(card, fg_color="transparent")
-        url_row.grid(row=1, column=0, columnspan=3, sticky="ew", padx=12, pady=(0, 12))
+        url_row.grid(row=1, column=0, columnspan=3, sticky="ew", padx=12, pady=(0, 8))
         url_row.grid_columnconfigure(0, weight=1)
 
         self._url_var = ctk.StringVar()
@@ -139,13 +160,13 @@ class MainWindow(ctk.CTk):
             url_row,
             textvariable=self._url_var,
             placeholder_text="https://www.youtube.com/watch?v=…  or paste playlist link",
-            height=42,
+            height=36,
             font=ctk.CTkFont(size=13),
         )
         self._url_entry.grid(row=0, column=0, sticky="ew", padx=(0, 8))
 
         ctk.CTkButton(
-            url_row, text="📋 Paste", width=72, height=42,
+            url_row, text="📋 Paste", width=68, height=36,
             command=self._paste_url,
             fg_color=("gray80", "gray30"),
             text_color=("gray10", "gray90"),
@@ -153,7 +174,7 @@ class MainWindow(ctk.CTk):
         ).grid(row=0, column=1, padx=(0, 6))
 
         self._fetch_btn = ctk.CTkButton(
-            url_row, text="🔍 Fetch Info", width=110, height=42,
+            url_row, text="🔍 Fetch Info", width=100, height=36,
             command=self._fetch_info,
             fg_color=ACCENT, hover_color=ACCENT_HOVER,
             font=ctk.CTkFont(size=13, weight="bold"),
@@ -162,7 +183,7 @@ class MainWindow(ctk.CTk):
 
         # Fetch mode row
         mode_row = ctk.CTkFrame(card, fg_color="transparent")
-        mode_row.grid(row=2, column=0, columnspan=3, sticky="w", padx=16, pady=(0, 10))
+        mode_row.grid(row=2, column=0, columnspan=3, sticky="w", padx=16, pady=(0, 6))
         
         ctk.CTkLabel(mode_row, text="Link Type:", font=ctk.CTkFont(size=12)).pack(side="left", padx=(0, 10))
         self._fetch_mode_var = ctk.StringVar(value="Single Video")
@@ -192,47 +213,100 @@ class MainWindow(ctk.CTk):
             hover_color=("gray70", "gray40"),
         ).grid(row=0, column=2)
 
-    def _build_middle(self):
-        """Thumbnail + format selector side-by-side."""
-        mid = ctk.CTkFrame(self, fg_color="transparent")
-        mid.grid(row=2, column=0, sticky="nsew", padx=12, pady=(10, 0))
-        mid.grid_columnconfigure(1, weight=1)
-        mid.grid_rowconfigure(0, weight=1)
-
-        # ── Thumbnail card
-        thumb_card = self._card_in(mid, row=0, col=0, padx=(0, 6))
+    def _build_thumbnail(self, parent):
+        thumb_card = self._card_in(parent, row=0, col=0, pady=(0, 6))
         thumb_card.grid_propagate(False)
-        thumb_card.configure(width=220)
+        thumb_card.grid_columnconfigure(0, weight=1)
 
         self._thumb_label = ctk.CTkLabel(
-            thumb_card,
-            text="🎬\n\nFetch a URL to\nsee thumbnail",
-            font=ctk.CTkFont(size=12),
-            text_color="gray",
-            justify="center",
+            thumb_card, text="🎬\n\nFetch a URL to\nsee thumbnail",
+            font=ctk.CTkFont(size=12), text_color="gray", justify="center"
         )
         self._thumb_label.pack(expand=True, fill="both", padx=12, pady=12)
 
         self._video_title_label = ctk.CTkLabel(
-            thumb_card, text="", font=ctk.CTkFont(size=11),
-            wraplength=190, justify="center",
+            thumb_card, text="", font=ctk.CTkFont(size=12, weight="bold"),
+            wraplength=200, justify="center"
         )
-        self._video_title_label.pack(padx=8, pady=(0, 6))
+        self._video_title_label.pack(padx=8, pady=(0, 4))
 
         self._video_meta_label = ctk.CTkLabel(
-            thumb_card, text="", font=ctk.CTkFont(size=10),
-            text_color="gray", justify="center",
+            thumb_card, text="", font=ctk.CTkFont(size=11),
+            text_color="gray", justify="center"
         )
         self._video_meta_label.pack(padx=8, pady=(0, 10))
 
-        opts_card = ctk.CTkScrollableFrame(mid, corner_radius=14)
-        opts_card.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
-        opts_card.grid_columnconfigure(0, weight=1)
+    def _build_progress(self, parent):
+        card = self._card_in(parent, row=1, col=0, pady=(0, 6))
+        card.grid_columnconfigure(0, weight=1)
+
+        self._status_label = ctk.CTkLabel(
+            card, text="Ready — paste URL above",
+            font=ctk.CTkFont(size=12), text_color="gray",
+        )
+        self._status_label.grid(row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(10, 4))
+
+        self._progress_bar = ctk.CTkProgressBar(card, height=12, corner_radius=6)
+        self._progress_bar.grid(row=1, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 4))
+        self._progress_bar.set(0)
+
+        stats_row = ctk.CTkFrame(card, fg_color="transparent")
+        stats_row.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 10))
+
+        self._pct_label = ctk.CTkLabel(stats_row, text="0%", font=ctk.CTkFont(size=12, weight="bold"))
+        self._pct_label.pack(side="left")
+
+        self._speed_label = ctk.CTkLabel(stats_row, text="", text_color="gray", font=ctk.CTkFont(size=11))
+        self._speed_label.pack(side="left", padx=12)
+
+        self._eta_label = ctk.CTkLabel(stats_row, text="", text_color="gray", font=ctk.CTkFont(size=11))
+        self._eta_label.pack(side="left")
+
+        self._cancel_btn = ctk.CTkButton(
+            card, text="⛔ Cancel", width=80, height=28,
+            fg_color=DANGER, hover_color="#dc2626",
+            command=self._cancel_download, state="disabled",
+            font=ctk.CTkFont(size=11)
+        )
+        self._cancel_btn.grid(row=2, column=1, padx=16, pady=(0, 10))
+
+    def _build_queue(self, parent):
+        card = self._card_in(parent, row=2, col=0, pady=0)
+        card.grid_columnconfigure(0, weight=1)
+        card.grid_rowconfigure(1, weight=1) # expand queue frame
+
+        hdr = ctk.CTkFrame(card, fg_color="transparent")
+        hdr.grid(row=0, column=0, sticky="ew", padx=12, pady=(10, 4))
+        hdr.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
+            hdr, text="Download Queue", font=ctk.CTkFont(size=13, weight="bold")
+        ).grid(row=0, column=0, sticky="w")
+
+        ctk.CTkButton(
+            hdr, text="▶️ Start", width=70, height=28,
+            fg_color=SUCCESS, hover_color="#16a34a",
+            command=self._start_queue, font=ctk.CTkFont(size=11)
+        ).grid(row=0, column=1, padx=(8, 0))
+
+        self._queue_frame = ctk.CTkScrollableFrame(card, corner_radius=8)
+        self._queue_frame.grid(row=1, column=0, sticky="nsew", padx=12, pady=(0, 12))
+        self._queue_frame.grid_columnconfigure(0, weight=1)
+
+        self._queue_empty_label = ctk.CTkLabel(
+            self._queue_frame, text="Queue is empty", text_color="gray",
+            font=ctk.CTkFont(size=11)
+        )
+        self._queue_empty_label.pack(pady=10)
+
+    def _build_options(self, parent):
+        opts_card = self._card_in(parent, row=0, col=0, pady=0)
+        opts_card.grid_columnconfigure(0, weight=1)
+        
+        ctk.CTkLabel(
             opts_card, text="Download Options",
-            font=ctk.CTkFont(size=13, weight="bold"),
-        ).grid(row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(14, 10))
+            font=ctk.CTkFont(size=14, weight="bold"),
+        ).grid(row=0, column=0, columnspan=2, sticky="w", padx=16, pady=(16, 12))
 
         # Quality dropdown
         ctk.CTkLabel(opts_card, text="Quality / Format", font=ctk.CTkFont(size=12)).grid(
@@ -240,13 +314,10 @@ class MainWindow(ctk.CTk):
         )
         self._quality_var = ctk.StringVar(value="Fetch a URL first")
         self._quality_menu = ctk.CTkOptionMenu(
-            opts_card,
-            variable=self._quality_var,
-            values=["Fetch a URL first"],
-            height=38,
-            state="disabled",
+            opts_card, variable=self._quality_var,
+            values=["Fetch a URL first"], height=36, state="disabled",
         )
-        self._quality_menu.grid(row=2, column=0, columnspan=2, sticky="ew", padx=12, pady=(0, 10))
+        self._quality_menu.grid(row=2, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 12))
 
         # Download type
         ctk.CTkLabel(opts_card, text="Download Type", font=ctk.CTkFont(size=12)).grid(
@@ -254,114 +325,43 @@ class MainWindow(ctk.CTk):
         )
         self._dl_type_var = ctk.StringVar(value="Video")
         ctk.CTkSegmentedButton(
-            opts_card,
-            values=["Video", "Audio Only (MP3)"],
-            variable=self._dl_type_var,
-            command=self._on_type_change,
-        ).grid(row=4, column=0, columnspan=2, sticky="ew", padx=12, pady=(0, 10))
+            opts_card, values=["Video", "Audio Only (MP3)"],
+            variable=self._dl_type_var, command=self._on_type_change,
+        ).grid(row=4, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 16))
 
-        # Playlist toggle
+        # Switches area
+        switches_frame = ctk.CTkFrame(opts_card, fg_color="transparent")
+        switches_frame.grid(row=5, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 16))
+        
         self._playlist_var = ctk.BooleanVar(value=False)
         self._playlist_switch = ctk.CTkSwitch(
-            opts_card, text="🎵 Playlist Mode (download all videos)",
-            variable=self._playlist_var,
+            switches_frame, text="🎵 Playlist Mode", variable=self._playlist_var,
         )
-        self._playlist_switch.grid(row=5, column=0, columnspan=2, sticky="w", padx=12, pady=(0, 6))
+        self._playlist_switch.pack(anchor="w", pady=(0, 8))
 
-        # Subtitles
         self._subs_var = ctk.BooleanVar(value=self._settings.get("download_subtitles", False))
         ctk.CTkSwitch(
-            opts_card, text="📝 Download Subtitles (EN & AR)",
-            variable=self._subs_var,
-        ).grid(row=6, column=0, columnspan=2, sticky="w", padx=12, pady=(0, 10))
+            switches_frame, text="📝 Download Subtitles (EN & AR)", variable=self._subs_var,
+        ).pack(anchor="w")
 
-        # ── Download Button
+        # Dynamic spacer
+        opts_card.grid_rowconfigure(6, weight=1)
+
+        # Action Buttons
+        self._queue_btn = ctk.CTkButton(
+            opts_card, text="➕ Add to Queue", height=40,
+            fg_color=PURPLE, hover_color=PURPLE_HOVER,
+            command=self._add_to_queue, font=ctk.CTkFont(size=14, weight="bold")
+        )
+        self._queue_btn.grid(row=7, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 12))
+
         self._dl_btn = ctk.CTkButton(
-            opts_card,
-            text="⬇️  Download",
-            height=52,
+            opts_card, text="⬇️  Download Now", height=54,
             font=ctk.CTkFont(size=16, weight="bold"),
-            fg_color=SUCCESS,
-            hover_color="#16a34a",
+            fg_color=SUCCESS, hover_color="#16a34a",
             command=self._start_download,
         )
-        self._dl_btn.grid(row=7, column=0, columnspan=2, sticky="ew", padx=12, pady=(6, 6))
-
-        # Add to Queue button
-        self._queue_btn = ctk.CTkButton(
-            opts_card,
-            text="➕ Add to Queue",
-            height=36,
-            fg_color=PURPLE, hover_color=PURPLE_HOVER,
-            command=self._add_to_queue,
-        )
-        self._queue_btn.grid(row=8, column=0, columnspan=2, sticky="ew", padx=12, pady=(0, 14))
-
-    def _build_progress(self):
-        card = self._card(row=3, padx=12, pady=(10, 0))
-        card.grid_columnconfigure(0, weight=1)
-
-        # Status label
-        self._status_label = ctk.CTkLabel(
-            card, text="Ready — paste a URL and click Fetch Info",
-            font=ctk.CTkFont(size=12), text_color="gray",
-        )
-        self._status_label.grid(row=0, column=0, columnspan=3, sticky="w", padx=16, pady=(12, 4))
-
-        # Progress bar
-        self._progress_bar = ctk.CTkProgressBar(card, height=16, corner_radius=8)
-        self._progress_bar.grid(row=1, column=0, columnspan=3, sticky="ew", padx=16, pady=(0, 4))
-        self._progress_bar.set(0)
-
-        # Stats row
-        stats_row = ctk.CTkFrame(card, fg_color="transparent")
-        stats_row.grid(row=2, column=0, columnspan=3, sticky="ew", padx=16, pady=(0, 10))
-
-        self._pct_label = ctk.CTkLabel(stats_row, text="0%", font=ctk.CTkFont(size=12, weight="bold"))
-        self._pct_label.pack(side="left")
-
-        self._speed_label = ctk.CTkLabel(stats_row, text="", text_color="gray", font=ctk.CTkFont(size=11))
-        self._speed_label.pack(side="left", padx=16)
-
-        self._eta_label = ctk.CTkLabel(stats_row, text="", text_color="gray", font=ctk.CTkFont(size=11))
-        self._eta_label.pack(side="left")
-
-        # Cancel button
-        self._cancel_btn = ctk.CTkButton(
-            card, text="⛔ Cancel", width=90, height=30,
-            fg_color=DANGER, hover_color="#dc2626",
-            command=self._cancel_download, state="disabled",
-        )
-        self._cancel_btn.grid(row=2, column=3, padx=16)
-
-    def _build_queue(self):
-        card = self._card(row=4, padx=12, pady=(10, 0))
-        card.grid_columnconfigure(0, weight=1)
-
-        hdr = ctk.CTkFrame(card, fg_color="transparent")
-        hdr.grid(row=0, column=0, sticky="ew", padx=12, pady=(10, 4))
-        hdr.grid_columnconfigure(0, weight=1)
-
-        ctk.CTkLabel(
-            hdr, text="Download Queue",
-            font=ctk.CTkFont(size=13, weight="bold"),
-        ).grid(row=0, column=0, sticky="w")
-
-        ctk.CTkButton(
-            hdr, text="▶️ Start Queue", width=110, height=30,
-            fg_color=SUCCESS, hover_color="#16a34a",
-            command=self._start_queue,
-        ).grid(row=0, column=1, padx=(8, 0))
-
-        self._queue_frame = ctk.CTkScrollableFrame(card, height=90, corner_radius=8)
-        self._queue_frame.grid(row=1, column=0, sticky="ew", padx=12, pady=(0, 12))
-        self._queue_frame.grid_columnconfigure(0, weight=1)
-
-        self._queue_empty_label = ctk.CTkLabel(
-            self._queue_frame, text="Queue is empty", text_color="gray",
-            font=ctk.CTkFont(size=11),
-        )
-        self._queue_empty_label.pack(pady=10)
+        self._dl_btn.grid(row=8, column=0, columnspan=2, sticky="ew", padx=16, pady=(0, 16))
 
     def _build_status_bar(self):
         bar = ctk.CTkFrame(self, corner_radius=0, height=26, fg_color=("gray85", "gray12"))
