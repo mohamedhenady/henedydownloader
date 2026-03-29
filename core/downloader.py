@@ -120,6 +120,8 @@ def fetch_formats(url: str) -> dict:
         "no_warnings": True,
         "skip_download": True,
         "extract_flat": "in_playlist",
+        "socket_timeout": 15,
+        "playlistend": 200,
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
