@@ -39,3 +39,4 @@ dist/
 
 # ffmpeg local build
 assets/ffmpeg/
+*.exe
