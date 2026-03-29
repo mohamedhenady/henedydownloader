@@ -110,7 +110,7 @@ def _build_quality_label(fmt: dict) -> str:
     return f"{res} — {ext.upper()}{bitrate}"
 
 
-def fetch_formats(url: str) -> dict:
+def fetch_formats(url: str, extract_playlist: bool = False) -> dict:
     """
     Fetch available formats for a URL without downloading.
     Returns a dict with keys: title, thumbnail, duration, formats (list), is_playlist, entries.
@@ -119,13 +119,19 @@ def fetch_formats(url: str) -> dict:
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
-        "extract_flat": "in_playlist",
         "socket_timeout": 15,
-        "playlistend": 200,
+        "noplaylist": not extract_playlist,
     }
+    
+    if extract_playlist:
+        ydl_opts["extract_flat"] = "in_playlist"
+        ydl_opts["playlistend"] = 200
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=False)
+
+    if not info:
+        raise ValueError("Could not extract video information (no data returned).")
 
     result = {
         "title": info.get("title", "Unknown"),

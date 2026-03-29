@@ -160,9 +160,22 @@ class MainWindow(ctk.CTk):
         )
         self._fetch_btn.grid(row=0, column=2)
 
+        # Fetch mode row
+        mode_row = ctk.CTkFrame(card, fg_color="transparent")
+        mode_row.grid(row=2, column=0, columnspan=3, sticky="w", padx=16, pady=(0, 10))
+        
+        ctk.CTkLabel(mode_row, text="Link Type:", font=ctk.CTkFont(size=12)).pack(side="left", padx=(0, 10))
+        self._fetch_mode_var = ctk.StringVar(value="Single Video")
+        ctk.CTkSegmentedButton(
+            mode_row,
+            values=["Single Video", "Full Playlist"],
+            variable=self._fetch_mode_var,
+            font=ctk.CTkFont(size=12)
+        ).pack(side="left")
+
         # Output dir row
         dir_row = ctk.CTkFrame(card, fg_color="transparent")
-        dir_row.grid(row=2, column=0, columnspan=3, sticky="ew", padx=12, pady=(0, 14))
+        dir_row.grid(row=3, column=0, columnspan=3, sticky="ew", padx=12, pady=(0, 14))
         dir_row.grid_columnconfigure(1, weight=1)
 
         ctk.CTkLabel(dir_row, text="Save to:", font=ctk.CTkFont(size=12)).grid(
@@ -433,12 +446,13 @@ class MainWindow(ctk.CTk):
         self._set_status("🔍 Fetching video information…", color=ACCENT)
         self._fetch_btn.configure(state="disabled", text="Fetching…")
 
-        thread = threading.Thread(target=self._do_fetch, args=(url,), daemon=True)
+        extract_playlist = self._fetch_mode_var.get() == "Full Playlist"
+        thread = threading.Thread(target=self._do_fetch, args=(url, extract_playlist), daemon=True)
         thread.start()
 
-    def _do_fetch(self, url):
+    def _do_fetch(self, url, extract_playlist=False):
         try:
-            info = fetch_formats(url)
+            info = fetch_formats(url, extract_playlist=extract_playlist)
             self.after(0, self._on_fetch_success, info, url)
         except Exception as e:
             self.after(0, self._on_fetch_error, str(e))
