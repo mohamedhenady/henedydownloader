@@ -17,9 +17,9 @@ from typing import Callable, Optional
 import yt_dlp
 
 from utils.helpers import get_default_download_dir, sanitize_filename
+from core.converter import find_ffmpeg
 
 logger = logging.getLogger("video_downloader.downloader")
-
 
 # ─────────────────────────────────────────────
 #  History DB
@@ -291,6 +291,10 @@ class Downloader:
             "ignoreerrors": False,
         }
 
+        ffmpeg_cmd = find_ffmpeg()
+        if ffmpeg_cmd:
+            opts["ffmpeg_location"] = ffmpeg_cmd
+
         if speed_limit:
             opts["ratelimit"] = speed_limit
 
@@ -318,14 +322,23 @@ class Downloader:
 
             status = d.get("status")
             if status == "downloading":
+                import re
+                def clean_ansi(text):
+                    return re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', text).strip()
+                
+                raw_pct_str = d.get("_percent_str", "0%")
+                raw_pct = clean_ansi(raw_pct_str).replace("%", "")
+                try:
+                    pct_float = float(raw_pct)
+                except ValueError:
+                    pct_float = 0.0
+
                 info = {
                     "status": "downloading",
-                    "percent": d.get("_percent_str", "0%").strip(),
-                    "percent_float": float(
-                        d.get("_percent_str", "0%").strip().replace("%", "") or 0
-                    ),
-                    "speed": d.get("_speed_str", "—"),
-                    "eta": d.get("_eta_str", "—"),
+                    "percent": clean_ansi(raw_pct_str),
+                    "percent_float": pct_float,
+                    "speed": clean_ansi(d.get("_speed_str", "—")),
+                    "eta": clean_ansi(d.get("_eta_str", "—")),
                     "downloaded": d.get("downloaded_bytes", 0),
                     "total": d.get("total_bytes") or d.get("total_bytes_estimate", 0),
                     "filename": d.get("filename", ""),
@@ -390,14 +403,23 @@ class Downloader:
                 raise yt_dlp.utils.DownloadError("Cancelled by user")
             status = d.get("status")
             if status == "downloading":
+                import re
+                def clean_ansi(text):
+                    return re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', text).strip()
+                
+                raw_pct_str = d.get("_percent_str", "0%")
+                raw_pct = clean_ansi(raw_pct_str).replace("%", "")
+                try:
+                    pct_float = float(raw_pct)
+                except ValueError:
+                    pct_float = 0.0
+
                 info = {
                     "status": "downloading",
-                    "percent": d.get("_percent_str", "0%").strip(),
-                    "percent_float": float(
-                        d.get("_percent_str", "0%").strip().replace("%", "") or 0
-                    ),
-                    "speed": d.get("_speed_str", "—"),
-                    "eta": d.get("_eta_str", "—"),
+                    "percent": clean_ansi(raw_pct_str),
+                    "percent_float": pct_float,
+                    "speed": clean_ansi(d.get("_speed_str", "—")),
+                    "eta": clean_ansi(d.get("_eta_str", "—")),
                     "filename": d.get("filename", ""),
                 }
                 if on_progress:
