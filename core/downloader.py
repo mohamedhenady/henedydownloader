@@ -363,6 +363,7 @@ class Downloader:
             output_dir, format_id, audio_only,
             preferred_ext, speed_limit, download_subtitles, hook,
         )
+        opts["noplaylist"] = True  # Strict single video enforcement
 
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:

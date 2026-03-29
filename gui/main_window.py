@@ -47,7 +47,7 @@ class MainWindow(ctk.CTk):
         self._settings = load_settings()
         self._apply_theme()
 
-        self.title("Universal Video Downloader")
+        self.title("Henedy Downloader | 01025272689")
         self.geometry("860x850")
         self.minsize(700, 700)
 
@@ -110,7 +110,7 @@ class MainWindow(ctk.CTk):
         # Logo
         ctk.CTkLabel(
             bar,
-            text="⬇️  Universal Video Downloader",
+            text="⬇️  Henedy Downloader",
             font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"),
         ).grid(row=0, column=0, padx=16, pady=10, sticky="w")
 
@@ -375,7 +375,7 @@ class MainWindow(ctk.CTk):
         self._ffmpeg_status.grid(row=0, column=0, sticky="w", padx=12)
 
         self._version_label = ctk.CTkLabel(
-            bar, text="v1.0.0 | Universal Video Downloader",
+            bar, text="v1.0.0 | Henedy Downloader | 📞 01025272689",
             font=ctk.CTkFont(size=10), text_color="gray"
         )
         self._version_label.grid(row=0, column=1, sticky="e", padx=12)
